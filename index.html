@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="HK Tenancy Fixed/Break Check — offline Hong Kong 1+1 fixed/break ('死約/生約') notice date calculator, 2+1 deposit & Cap. 117 stamp duty check, and rates/management fee checklist.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HK Tenancy Fixed/Break Check">
+  <meta property="og:description" content="Calculate Hong Kong 1+1 fixed/break ('死約/生約') notice dates, 2+1 deposit, Cap. 117 stamp duty, and rates/management fee checklist offline.">
+  <title>HK Tenancy Fixed/Break Check</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">HK Tenancy Fixed/Break Check</strong>
+          <span class="region-badge" data-text="regionBadge">HK Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Earliest legal move-out date</span>
+        <span id="statusPill" class="status-pill" data-status="fixed">In fixed term (死約)</span>
+      </div>
+      <div class="hero-metric">
+        <output id="safeMoveOutDate" dir="ltr">2027-01-31</output>
+        <span id="earliestNoticeLine" class="sub-metric num"></span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="timelineSvg" viewBox="0 0 640 72" role="img" aria-label="Tenancy fixed and breakable timeline"></svg>
+      </div>
+      <div class="hero-foot">
+        <span id="todayStatusLine" class="muted num"></span>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field-row">
+        <div class="field">
+          <label for="startDate" class="label" data-text="startDateLabel">Commencement date</label>
+          <input id="startDate" type="date" value="2026-01-01">
+        </div>
+        <div class="field">
+          <span class="label" data-text="noticePeriodLabel">Notice period</span>
+          <div class="pill-row" role="group">
+            <button type="button" class="pill-sm" data-notice="1m" data-text="notice1m">1 month</button>
+            <button type="button" class="pill-sm" data-notice="2m" data-text="notice2m">2 months</button>
+            <button type="button" class="pill-sm" data-notice="14d" data-text="notice14d">14 days</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="termPresetLabel">Fixed + Break term</span>
+        <div class="term-grid" role="group">
+          <button type="button" class="seg-btn" data-term="12+12" data-text="preset1212">1+1 (12+12m)</button>
+          <button type="button" class="seg-btn" data-term="18+6" data-text="preset1806">18+6m</button>
+          <button type="button" class="seg-btn" data-term="6+6" data-text="preset0606">6+6m</button>
+          <button type="button" class="seg-btn" data-term="24+0" data-text="preset2400">24m Fixed</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="breakRuleLabel">Break clause timing</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-break-rule="after-fixed" data-text="ruleAfterFixed">After fixed ends (13m+)</button>
+          <button type="button" class="mode-btn" data-break-rule="before-fixed" data-text="ruleBeforeFixed">Advance before fixed ends (12m)</button>
+        </div>
+      </div>
+
+      <div class="dates-grid">
+        <div class="bd-cell">
+          <span data-text="keyDatesFixedEnd">Fixed term ends</span>
+          <strong id="dateFixedEnd" class="num" dir="ltr">2026-12-31</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="keyDatesBreakStart">Breakable starts</span>
+          <strong id="dateBreakStart" class="num" dir="ltr">2027-01-01</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="keyDatesLeaseEnd">Full lease expiry</span>
+          <strong id="dateLeaseEnd" class="num" dir="ltr">2027-12-31</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card deposit-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="depositSectionTitle">2+1 Deposit &amp; Cap. 117 Stamp Duty</h2>
+        <button id="sduBtn" type="button" class="toggle-chip" aria-pressed="false" data-text="sduToggle">Subdivided unit (劏房 Part IVA)</button>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="monthlyRent" class="label" data-text="rentLabel">Monthly rent (HK$)</label>
+          <div class="stepper">
+            <button id="rentDown" type="button" aria-label="-500">−500</button>
+            <input id="monthlyRent" type="number" inputmode="numeric" min="1000" max="500000" step="500" value="18000">
+            <button id="rentUp" type="button" aria-label="+500">+500</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="depositPresetLabel">Deposit + Advance</span>
+          <div class="pill-row" role="group">
+            <button type="button" class="pill-sm" data-dep="2+1" data-text="depPreset21">2+1 Std</button>
+            <button type="button" class="pill-sm" data-dep="1+1" data-text="depPreset11">1+1</button>
+            <button type="button" class="pill-sm" data-dep="3+1" data-text="depPreset31">3+1</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdDeposit">Security deposit</span>
+          <strong id="bdDeposit" class="num" dir="ltr">HK$36,000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdAdvance">Advance rent</span>
+          <strong id="bdAdvance" class="num" dir="ltr">HK$18,000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdUpfront">Upfront cash</span>
+          <strong id="bdUpfront" class="num accent-text" dir="ltr">HK$54,000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdStampDuty">Stamp duty (total / 50%)</span>
+          <strong id="bdStampDuty" class="num" dir="ltr">HK$1,085 / 542.5</strong>
+        </div>
+      </div>
+
+      <p id="depositWarn" class="warn-banner" hidden></p>
+    </section>
+
+    <section class="card checklist-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="checklistTitle">Rates, Gov't Rent &amp; Fee Checklist</h2>
+        <span id="checklistProgress" class="muted num">0/6</span>
+      </div>
+
+      <div class="mode-row" role="group">
+        <button type="button" class="mode-btn" data-lease-mode="inclusive" data-text="leaseModeInclusive">All-inclusive (全包)</button>
+        <button type="button" class="mode-btn" data-lease-mode="exclusive" data-text="leaseModeExclusive">Exclusive (不包差餉/管理費)</button>
+      </div>
+
+      <ul class="fee-list">
+        <li class="fee-row" data-fee-row="mgmt">
+          <button type="button" class="check-btn" data-fee-check="mgmt" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeMgmt">Management fee (管理費)</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="mgmt">Landlord</button>
+        </li>
+        <li class="fee-row" data-fee-row="rates">
+          <button type="button" class="check-btn" data-fee-check="rates" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeRates">Gov't rates (差餉 5–12%)</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="rates">Landlord</button>
+        </li>
+        <li class="fee-row" data-fee-row="govRent">
+          <button type="button" class="check-btn" data-fee-check="govRent" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeGovRent">Gov't rent (地租 3%)</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="govRent">Landlord</button>
+        </li>
+        <li class="fee-row" data-fee-row="utilities">
+          <button type="button" class="check-btn" data-fee-check="utilities" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeUtilities">Water / Elec / Gas / Wi-Fi</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="utilities">Tenant</button>
+        </li>
+        <li class="fee-row" data-fee-row="stampCr109">
+          <button type="button" class="check-btn" data-fee-check="stampCr109" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeStampCr109">Stamp duty &amp; Form CR109</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="stampCr109">50/50 / Split</button>
+        </li>
+        <li class="fee-row" data-fee-row="repairs">
+          <button type="button" class="check-btn" data-fee-check="repairs" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeRepairs">Structural vs daily repairs</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="repairs">50/50 / Split</button>
+        </li>
+      </ul>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; HK Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region (HK) &amp; 2025–2026 Constants</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="hk-tenancy-guard.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=hk-tenancy-guard&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
