@@ -1,0 +1,1999 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="HK Tenancy Fixed/Break Check — offline Hong Kong 1+1 fixed/break ('死約/生約') notice date calculator, 2+1 deposit & Cap. 117 stamp duty check, and rates/management fee checklist.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HK Tenancy Fixed/Break Check">
+  <meta property="og:description" content="Calculate Hong Kong 1+1 fixed/break ('死約/生約') notice dates, 2+1 deposit, Cap. 117 stamp duty, and rates/management fee checklist offline.">
+  <title>HK Tenancy Fixed/Break Check</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "PingFang HK", "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], input[type="date"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+input[type="date"] {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+  font-variant-numeric: tabular-nums;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head, .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="fixed"],
+.status-pill[data-status="fixed-only"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="breakable"] { background: var(--accent-soft); color: var(--accent) }
+.status-pill[data-status="expired"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#safeMoveOutDate {
+  font-size: clamp(1.85rem, 6.2vw, 2.65rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.92rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#timelineSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-sm {
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.term-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 6px;
+  min-height: 46px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mode-btn {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.dates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 52px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+.toggle-chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.toggle-chip[aria-pressed="true"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: #d6b682;
+}
+
+.warn-banner {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid #e7cfa8;
+  font-size: 0.83rem;
+  line-height: 1.4;
+}
+.warn-banner[hidden] { display: none }
+
+.fee-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.fee-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.check-btn {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: start;
+  font-size: 0.88rem;
+}
+
+.check-ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.check-ico .tick {
+  opacity: 0;
+}
+
+.check-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: #bfd4c7;
+}
+
+.check-btn[aria-pressed="true"] .check-ico {
+  stroke: var(--accent);
+}
+
+.check-btn[aria-pressed="true"] .check-ico .tick {
+  opacity: 1;
+}
+
+.payer-pill {
+  flex: 0 0 auto;
+  min-width: 96px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  text-align: center;
+}
+
+.payer-pill[data-payer="landlord"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #c2d7ca;
+}
+
+.payer-pill[data-payer="tenant"] {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: #e4cca2;
+}
+
+.payer-pill[data-payer="split"] {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .field-row { grid-template-columns: 1fr }
+  .term-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .mode-row { grid-template-columns: 1fr }
+  .dates-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share { display: block; width: 100%; margin-top: .75rem; background: var(--soft); font-weight: 600; overflow-wrap: anywhere }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">HK Tenancy Fixed/Break Check</strong>
+          <span class="region-badge" data-text="regionBadge">HK Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Earliest legal move-out date</span>
+        <span id="statusPill" class="status-pill" data-status="fixed">In fixed term (死約)</span>
+      </div>
+      <div class="hero-metric">
+        <output id="safeMoveOutDate" dir="ltr">2027-01-31</output>
+        <span id="earliestNoticeLine" class="sub-metric num"></span>
+      </div>
+      <div class="svg-wrap">
+        <svg id="timelineSvg" viewBox="0 0 640 72" role="img" aria-label="Tenancy fixed and breakable timeline"></svg>
+      </div>
+      <div class="hero-foot">
+        <span id="todayStatusLine" class="muted num"></span>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field-row">
+        <div class="field">
+          <label for="startDate" class="label" data-text="startDateLabel">Commencement date</label>
+          <input id="startDate" type="date" value="2026-01-01">
+        </div>
+        <div class="field">
+          <span class="label" data-text="noticePeriodLabel">Notice period</span>
+          <div class="pill-row" role="group">
+            <button type="button" class="pill-sm" data-notice="1m" data-text="notice1m">1 month</button>
+            <button type="button" class="pill-sm" data-notice="2m" data-text="notice2m">2 months</button>
+            <button type="button" class="pill-sm" data-notice="14d" data-text="notice14d">14 days</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="termPresetLabel">Fixed + Break term</span>
+        <div class="term-grid" role="group">
+          <button type="button" class="seg-btn" data-term="12+12" data-text="preset1212">1+1 (12+12m)</button>
+          <button type="button" class="seg-btn" data-term="18+6" data-text="preset1806">18+6m</button>
+          <button type="button" class="seg-btn" data-term="6+6" data-text="preset0606">6+6m</button>
+          <button type="button" class="seg-btn" data-term="24+0" data-text="preset2400">24m Fixed</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="breakRuleLabel">Break clause timing</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-break-rule="after-fixed" data-text="ruleAfterFixed">After fixed ends (13m+)</button>
+          <button type="button" class="mode-btn" data-break-rule="before-fixed" data-text="ruleBeforeFixed">Advance before fixed ends (12m)</button>
+        </div>
+      </div>
+
+      <div class="dates-grid">
+        <div class="bd-cell">
+          <span data-text="keyDatesFixedEnd">Fixed term ends</span>
+          <strong id="dateFixedEnd" class="num" dir="ltr">2026-12-31</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="keyDatesBreakStart">Breakable starts</span>
+          <strong id="dateBreakStart" class="num" dir="ltr">2027-01-01</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="keyDatesLeaseEnd">Full lease expiry</span>
+          <strong id="dateLeaseEnd" class="num" dir="ltr">2027-12-31</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card deposit-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="depositSectionTitle">2+1 Deposit &amp; Cap. 117 Stamp Duty</h2>
+        <button id="sduBtn" type="button" class="toggle-chip" aria-pressed="false" data-text="sduToggle">Subdivided unit (劏房 Part IVA)</button>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="monthlyRent" class="label" data-text="rentLabel">Monthly rent (HK$)</label>
+          <div class="stepper">
+            <button id="rentDown" type="button" aria-label="-500">−500</button>
+            <input id="monthlyRent" type="number" inputmode="numeric" min="1000" max="500000" step="500" value="18000">
+            <button id="rentUp" type="button" aria-label="+500">+500</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label" data-text="depositPresetLabel">Deposit + Advance</span>
+          <div class="pill-row" role="group">
+            <button type="button" class="pill-sm" data-dep="2+1" data-text="depPreset21">2+1 Std</button>
+            <button type="button" class="pill-sm" data-dep="1+1" data-text="depPreset11">1+1</button>
+            <button type="button" class="pill-sm" data-dep="3+1" data-text="depPreset31">3+1</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdDeposit">Security deposit</span>
+          <strong id="bdDeposit" class="num" dir="ltr">HK$36,000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdAdvance">Advance rent</span>
+          <strong id="bdAdvance" class="num" dir="ltr">HK$18,000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdUpfront">Upfront cash</span>
+          <strong id="bdUpfront" class="num accent-text" dir="ltr">HK$54,000</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdStampDuty">Stamp duty (total / 50%)</span>
+          <strong id="bdStampDuty" class="num" dir="ltr">HK$1,085 / 542.5</strong>
+        </div>
+      </div>
+
+      <p id="depositWarn" class="warn-banner" hidden></p>
+    </section>
+
+    <section class="card checklist-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="checklistTitle">Rates, Gov't Rent &amp; Fee Checklist</h2>
+        <span id="checklistProgress" class="muted num">0/6</span>
+      </div>
+
+      <div class="mode-row" role="group">
+        <button type="button" class="mode-btn" data-lease-mode="inclusive" data-text="leaseModeInclusive">All-inclusive (全包)</button>
+        <button type="button" class="mode-btn" data-lease-mode="exclusive" data-text="leaseModeExclusive">Exclusive (不包差餉/管理費)</button>
+      </div>
+
+      <ul class="fee-list">
+        <li class="fee-row" data-fee-row="mgmt">
+          <button type="button" class="check-btn" data-fee-check="mgmt" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeMgmt">Management fee (管理費)</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="mgmt">Landlord</button>
+        </li>
+        <li class="fee-row" data-fee-row="rates">
+          <button type="button" class="check-btn" data-fee-check="rates" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeRates">Gov't rates (差餉 5–12%)</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="rates">Landlord</button>
+        </li>
+        <li class="fee-row" data-fee-row="govRent">
+          <button type="button" class="check-btn" data-fee-check="govRent" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeGovRent">Gov't rent (地租 3%)</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="govRent">Landlord</button>
+        </li>
+        <li class="fee-row" data-fee-row="utilities">
+          <button type="button" class="check-btn" data-fee-check="utilities" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeUtilities">Water / Elec / Gas / Wi-Fi</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="utilities">Tenant</button>
+        </li>
+        <li class="fee-row" data-fee-row="stampCr109">
+          <button type="button" class="check-btn" data-fee-check="stampCr109" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeStampCr109">Stamp duty &amp; Form CR109</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="stampCr109">50/50 / Split</button>
+        </li>
+        <li class="fee-row" data-fee-row="repairs">
+          <button type="button" class="check-btn" data-fee-check="repairs" aria-pressed="false">
+            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
+            <span data-text="feeRepairs">Structural vs daily repairs</span>
+          </button>
+          <button type="button" class="payer-pill" data-fee-payer="repairs">50/50 / Split</button>
+        </li>
+      </ul>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; HK Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region (HK) &amp; 2025–2026 Constants</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=hk-tenancy-guard&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Hong Kong-specific app: UI supports Traditional Chinese (zh-TW, incl. zh-HK/zh-MO/zh-Hant) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "HK Tenancy Fixed/Break Check",
+    "regionBadge": "HK Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & HK Rules",
+    "close": "Close",
+    "heroLabel": "Earliest legal move-out date",
+    "phaseFixed": "In fixed term (死約)",
+    "phaseBreakable": "Breakable term (生約)",
+    "phaseFixedOnly": "All-fixed term (no break)",
+    "phaseExpired": "Lease expired",
+    "earliestNoticePrefix": "Earliest notice:",
+    "noBreakClause": "No break clause — bound until lease end",
+    "todayNoteBefore": "{d} days until you can serve break notice",
+    "todayNoteBeforeStart": "Lease starts in {d} days",
+    "todayNoteBreakable": "Notice ready today → move out {date}",
+    "todayNoteFixedOnly": "{d} days until fixed lease ends",
+    "todayNoteExpired": "Lease ended {d} days ago",
+    "timelineStart": "Start",
+    "timelineFixedEnd": "Fixed ends",
+    "timelineExpiry": "Expiry",
+    "timelineToday": "Today",
+    "termSectionLabel": "Tenancy Term & Break Notice",
+    "startDateLabel": "Commencement date",
+    "termPresetLabel": "Fixed + Break term",
+    "preset1212": "1+1 (12+12m)",
+    "preset1806": "18+6m",
+    "preset0606": "6+6m",
+    "preset2400": "24m Fixed",
+    "noticePeriodLabel": "Notice period",
+    "notice1m": "1 month",
+    "notice2m": "2 months",
+    "notice14d": "14 days",
+    "breakRuleLabel": "Break clause timing",
+    "ruleAfterFixed": "After fixed ends (13m+)",
+    "ruleBeforeFixed": "Advance before fixed ends (12m)",
+    "keyDatesFixedEnd": "Fixed term ends",
+    "keyDatesBreakStart": "Breakable starts",
+    "keyDatesLeaseEnd": "Full lease expiry",
+    "keyDatesNone": "N/A",
+    "depositSectionTitle": "2+1 Deposit & Cap. 117 Stamp Duty",
+    "rentLabel": "Monthly rent (HK$)",
+    "depositPresetLabel": "Deposit + Advance",
+    "depPreset21": "2+1 Std",
+    "depPreset11": "1+1",
+    "depPreset31": "3+1",
+    "sduToggle": "Subdivided unit (劏房 Part IVA)",
+    "bdDeposit": "Security deposit",
+    "bdAdvance": "Advance rent",
+    "bdUpfront": "Upfront cash",
+    "bdStampDuty": "Stamp duty (total / 50%)",
+    "sduWarn": "Part IVA statutory cap: Subdivided unit security deposit cannot exceed 2 months' rent (Cap. 7).",
+    "marketWarn": "Deposit exceeds standard HK 2-month market norm. Confirm refund timing & deposit-not-for-last-month terms.",
+    "checklistTitle": "Rates, Gov't Rent & Fee Checklist",
+    "leaseModeInclusive": "All-inclusive (全包)",
+    "leaseModeExclusive": "Exclusive (不包差餉/管理費)",
+    "checklistProgress": "{done}/{total} checked",
+    "feeMgmt": "Management fee (管理費)",
+    "feeRates": "Gov't rates (差餉 5–12%)",
+    "feeGovRent": "Gov't rent (地租 3%)",
+    "feeUtilities": "Water / Elec / Gas / Wi-Fi",
+    "feeStampCr109": "Stamp duty & Form CR109",
+    "feeRepairs": "Structural vs daily repairs",
+    "payerLandlord": "Landlord",
+    "payerTenant": "Tenant",
+    "payerSplit": "50/50 / Split",
+    "payerAria": "Cycle payer for {item}",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Tenancy check summary copied.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (HK 2025–2026 tenancy conventions, Cap. 7 & Cap. 117). Not official legal, tax, or financial advice.",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "regionHeading": "Applicable Region (HK) & 2025–2026 Constants",
+    "regionNotice": "Designed exclusively for Hong Kong residential tenancies (HK). Fixed/break dates follow standard HK EAA 1+1 drafting variants ('after fixed term' vs 'advance notice'). Stamp duty follows Cap. 117 First Schedule Head 1(2): 0.25% of total rent (≤1 yr), 0.50% of avg. yearly rent (>1–3 yrs), 1.00% (>3 yrs), rounded up to HK$1 + HK$5 counterpart, within 30 days. Landlords must file Form CR109 with RVD within 1 month (HK$310 late fee). Part IVA subdivided units cap deposit at 2 months' rent and ban utility mark-ups. Local estimation only — not legal advice.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "HK Tenancy Fixed/Break Check\nStart: {start} · Term: {term} · Notice: {notice} ({rule})\nFixed ends: {fixedEnd} · Earliest notice: {earliestNotice} · Earliest move-out: {moveOut} · Expiry: {expiry}\nRent: HK${rent}/mo · Upfront ({depAdv}): HK${upfront} (Deposit HK${dep} + Advance HK${adv})\nCap. 117 Stamp Duty: HK${duty} total (HK${dutyHalf} each)\nFee mode ({mode}): {fees}"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "香港租約生約死約與雜費分攤",
+    "regionBadge": "香港專用",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明與香港法例",
+    "close": "關閉",
+    "heroLabel": "最早合法退租遷出日",
+    "phaseFixed": "死約期內",
+    "phaseBreakable": "生約期（可退租）",
+    "phaseFixedOnly": "全死約（無退租權）",
+    "phaseExpired": "租約已屆滿",
+    "earliestNoticePrefix": "最早交退租書日：",
+    "noBreakClause": "全期死約，無中途退租權（需租至滿約）",
+    "todayNoteBefore": "距離最早可交退租信尚餘 {d} 日",
+    "todayNoteBeforeStart": "距離起租日尚餘 {d} 日",
+    "todayNoteBreakable": "今日交退租信 → 最早 {date} 交樓",
+    "todayNoteFixedOnly": "距離死約屆滿尚餘 {d} 日",
+    "todayNoteExpired": "租約已於 {d} 日前屆滿",
+    "timelineStart": "起租",
+    "timelineFixedEnd": "死約滿",
+    "timelineExpiry": "滿約",
+    "timelineToday": "今日",
+    "termSectionLabel": "生約死約與退租通知期",
+    "startDateLabel": "起租日期",
+    "termPresetLabel": "死約＋生約年期",
+    "preset1212": "1+1 (12+12月)",
+    "preset1806": "18+6月",
+    "preset0606": "6+6月",
+    "preset2400": "24月全死約",
+    "noticePeriodLabel": "退租通知期",
+    "notice1m": "1 個月",
+    "notice2m": "2 個月",
+    "notice14d": "14 日",
+    "breakRuleLabel": "生約退租條款寫法",
+    "ruleAfterFixed": "死約後才可出信（住滿13月+）",
+    "ruleBeforeFixed": "可提早出信（住滿12月走）",
+    "keyDatesFixedEnd": "死約屆滿日",
+    "keyDatesBreakStart": "生約開始日",
+    "keyDatesLeaseEnd": "整份租約屆滿",
+    "keyDatesNone": "不適用",
+    "depositSectionTitle": "兩按一上按金與釐印費核對",
+    "rentLabel": "每月租金 (HK$)",
+    "depositPresetLabel": "按金＋上期慣例",
+    "depPreset21": "兩按一上",
+    "depPreset11": "一按一上",
+    "depPreset31": "三按一上",
+    "sduToggle": "劏房租管適用（第 IVA 部）",
+    "bdDeposit": "按金（押金）",
+    "bdAdvance": "上期租金",
+    "bdUpfront": "簽約總現金",
+    "bdStampDuty": "釐印費（總額／各半）",
+    "sduWarn": "劏房租管第 IVA 部法定上限：按金不得超過 2 個月租金（《業主與租客條例》第 7 章）。",
+    "marketWarn": "按金高於香港常見 2 個月慣例；留意按金通常不可當尾期租金，並寫明退還期限。",
+    "checklistTitle": "差餉・地租・管理費與雜費分攤表",
+    "leaseModeInclusive": "全包 (All-inclusive)",
+    "leaseModeExclusive": "不包差餉管理費",
+    "checklistProgress": "已核對 {done}/{total}",
+    "feeMgmt": "屋苑管理費",
+    "feeRates": "政府差餉 (5%–12%)",
+    "feeGovRent": "政府地租 (3%)",
+    "feeUtilities": "水・電・煤・寬頻",
+    "feeStampCr109": "釐印費及 CR109 表格",
+    "feeRepairs": "結構維修 vs 日常損耗",
+    "payerLandlord": "業主負責",
+    "payerTenant": "租客負責",
+    "payerSplit": "各付一半／分攤",
+    "payerAria": "切換 {item} 負責方",
+    "copySummary": "複製試算摘要",
+    "reset": "重設",
+    "copied": "已複製香港租約試算摘要。",
+    "copyFallback": "複製失敗，請直接選取畫面文字複製。",
+    "resetDone": "已重設為預設值。",
+    "undo": "復原",
+    "disclaimerShort": "僅供本機試算參考（依香港 2025–2026 慣例及第 7 章／第 117 章估算），非正式法律、稅務或財務意見。",
+    "share": "分享",
+    "shareCopied": "已複製連結。",
+    "shareFailed": "無法分享或複製連結。",
+    "regionHeading": "適用地區 (HK) 與 2025–2026 法規常數",
+    "regionNotice": "專為香港住宅租約設計（HK）。生約／死約區分「死約後才可遞信（最少住滿 13 個月）」與「可於死約最後一個月提早遞信（滿 12 個月遷出）」兩種常見條款。釐印費依《印花稅條例》（第 117 章）附表 1 第 1(2) 類：租期不超過 1 年按總租金 0.25%、超過 1 年至 3 年按平均年租 0.50%、超過 3 年按平均年租 1.00%，不足 HK$1 進位並加複本 HK$5（須於簽立後 30 日內加蓋印花）。業主須於起租後 1 個月內向差估署遞交 CR109 表格（逾期罰 HK$310）。劏房（第 IVA 部）法定按金上限為 2 個月租金，水電亦不可濫收。僅供本機試算參考，非正式法律意見。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "feedback": "回報問題／建議／敲碗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "summaryTemplate": "香港租約生約死約試算\n起租：{start} · 年期：{term} · 通知期：{notice}（{rule}）\n死約滿：{fixedEnd} · 最早交信：{earliestNotice} · 最早遷出：{moveOut} · 滿約：{expiry}\n月租：HK${rent} · 上車現金（{depAdv}）：HK${upfront}（按金 HK${dep}＋上期 HK${adv}）\n釐印費（第 117 章）：共 HK${duty}（各付 HK${dutyHalf}）\n雜費分攤（{mode}）：{fees}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return;
+    if (parts.some(part => ['tw', 'hk', 'mo'].includes(part))) return 'zh-TW';
+    return;
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Hong Kong Tenancy Fixed/Break Term, 2+1 Deposit & Cap. 117 Stamp Duty Engine.
+// Pure UTC calendar math to guarantee zero timezone / DST drift across browsers.
+
+const TERM_PRESETS = Object.freeze({
+  '12+12': { fixedMonths: 12, openMonths: 12 },
+  '18+6': { fixedMonths: 18, openMonths: 6 },
+  '6+6': { fixedMonths: 6, openMonths: 6 },
+  '24+0': { fixedMonths: 24, openMonths: 0 }
+});
+
+const DEPOSIT_PRESETS = Object.freeze({
+  '2+1': { depositMonths: 2, advanceMonths: 1 },
+  '1+1': { depositMonths: 1, advanceMonths: 1 },
+  '3+1': { depositMonths: 3, advanceMonths: 1 }
+});
+
+const FEE_ORDER = Object.freeze(['mgmt', 'rates', 'govRent', 'utilities', 'stampCr109', 'repairs']);
+const PAYER_CYCLE = Object.freeze(['landlord', 'tenant', 'split']);
+
+function defaultPayers(leaseMode) {
+  return leaseMode === 'exclusive'
+    ? { mgmt: 'tenant', rates: 'tenant', govRent: 'landlord', utilities: 'tenant', stampCr109: 'split', repairs: 'split' }
+    : { mgmt: 'landlord', rates: 'landlord', govRent: 'landlord', utilities: 'tenant', stampCr109: 'split', repairs: 'split' };
+}
+
+function defaultChecked() {
+  return { mgmt: false, rates: false, govRent: false, utilities: false, stampCr109: false, repairs: false };
+}
+
+function isValidYmd(str) {
+  if (typeof str !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim());
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 1990 || y > 2100 || mo < 1 || mo > 12) return false;
+  return d >= 1 && d <= daysInMonth(y, mo);
+}
+
+function parseYmd(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str).trim());
+  return { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) };
+}
+
+function formatYmd(y, m, d) {
+  return String(y).padStart(4, '0') + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+
+function daysInMonth(y, m) {
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+function addMonths(ymd, months) {
+  const { y, m, d } = parseYmd(ymd);
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = ((total % 12) + 12) % 12 + 1;
+  const nd = Math.min(d, daysInMonth(ny, nm));
+  return formatYmd(ny, nm, nd);
+}
+
+function addDays(ymd, days) {
+  const { y, m, d } = parseYmd(ymd);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return formatYmd(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+}
+
+function diffDays(fromYmd, toYmd) {
+  const a = parseYmd(fromYmd);
+  const b = parseYmd(toYmd);
+  const msA = Date.UTC(a.y, a.m - 1, a.d);
+  const msB = Date.UTC(b.y, b.m - 1, b.d);
+  return Math.round((msB - msA) / 86400000);
+}
+
+function todayYmdLocal() {
+  const now = new Date();
+  return formatYmd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+function clamp(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeConfig(raw = {}) {
+  const presetKey = Object.hasOwn(TERM_PRESETS, raw.termPreset) ? raw.termPreset : '12+12';
+  const preset = TERM_PRESETS[presetKey];
+  const noticePeriod = ['1m', '2m', '14d'].includes(raw.noticePeriod) ? raw.noticePeriod : '1m';
+  const breakRule = raw.breakRule === 'before-fixed' ? 'before-fixed' : 'after-fixed';
+  const startDate = isValidYmd(raw.startDate) ? raw.startDate : '2026-01-01';
+  const monthlyRent = Math.round(clamp(raw.monthlyRent, 1000, 500000, 18000) / 100) * 100;
+  const depositMonths = Math.round(clamp(raw.depositMonths, 0, 6, 2) * 2) / 2;
+  const advanceMonths = Math.round(clamp(raw.advanceMonths, 0, 3, 1) * 2) / 2;
+  const isSdu = Boolean(raw.isSdu);
+  const leaseMode = raw.leaseMode === 'exclusive' ? 'exclusive' : 'inclusive';
+
+  const basePayers = defaultPayers(leaseMode);
+  const payers = {};
+  const checked = {};
+  for (const k of FEE_ORDER) {
+    const p = raw.payers?.[k];
+    payers[k] = PAYER_CYCLE.includes(p) ? p : basePayers[k];
+    checked[k] = Boolean(raw.checked?.[k]);
+  }
+
+  return {
+    schemaVersion: 1,
+    startDate,
+    termPreset: presetKey,
+    fixedMonths: preset.fixedMonths,
+    openMonths: preset.openMonths,
+    noticePeriod,
+    breakRule,
+    monthlyRent,
+    depositMonths,
+    advanceMonths,
+    isSdu,
+    leaseMode,
+    payers,
+    checked
+  };
+}
+
+function applyNotice(noticeDate, noticePeriod, leaseEndDate) {
+  let raw;
+  if (noticePeriod === '2m') {
+    raw = addDays(addMonths(noticeDate, 2), -1);
+  } else if (noticePeriod === '14d') {
+    raw = addDays(noticeDate, 14);
+  } else {
+    raw = addDays(addMonths(noticeDate, 1), -1);
+  }
+  return raw > leaseEndDate ? leaseEndDate : raw;
+}
+
+function evaluateTenancy(rawConfig = {}, refToday = todayYmdLocal()) {
+  const cfg = normalizeConfig(rawConfig);
+  const todayDate = isValidYmd(refToday) ? refToday : todayYmdLocal();
+  const totalMonths = cfg.fixedMonths + cfg.openMonths;
+  const fixedEndDate = addDays(addMonths(cfg.startDate, cfg.fixedMonths), -1);
+  const hasBreakClause = cfg.openMonths > 0;
+  const breakStartDate = hasBreakClause ? addMonths(cfg.startDate, cfg.fixedMonths) : null;
+  const leaseEndDate = addDays(addMonths(cfg.startDate, totalMonths), -1);
+
+  let earliestNoticeDate = null;
+  let earliestMoveOutDate = leaseEndDate;
+
+  if (hasBreakClause) {
+    if (cfg.breakRule === 'before-fixed') {
+      if (cfg.noticePeriod === '2m') earliestNoticeDate = addMonths(breakStartDate, -2);
+      else if (cfg.noticePeriod === '14d') earliestNoticeDate = addDays(fixedEndDate, -14);
+      else earliestNoticeDate = addMonths(breakStartDate, -1);
+      if (earliestNoticeDate < cfg.startDate) earliestNoticeDate = cfg.startDate;
+      earliestMoveOutDate = fixedEndDate;
+    } else {
+      earliestNoticeDate = breakStartDate;
+      earliestMoveOutDate = applyNotice(earliestNoticeDate, cfg.noticePeriod, leaseEndDate);
+    }
+  }
+
+  let phase;
+  let ifNoticeTodayMoveOut = null;
+  let daysUntilNotice = null;
+  let daysUntilMoveOut = diffDays(todayDate, earliestMoveOutDate);
+
+  if (todayDate > leaseEndDate) {
+    phase = 'expired';
+  } else if (!hasBreakClause) {
+    phase = 'fixed-only';
+  } else if (todayDate < earliestNoticeDate) {
+    phase = 'fixed';
+    daysUntilNotice = diffDays(todayDate, earliestNoticeDate);
+  } else {
+    phase = 'breakable';
+    daysUntilNotice = 0;
+    ifNoticeTodayMoveOut = applyNotice(todayDate, cfg.noticePeriod, leaseEndDate);
+  }
+
+  const totalDays = Math.max(1, diffDays(cfg.startDate, leaseEndDate) + 1);
+  const fixedDays = Math.max(1, diffDays(cfg.startDate, fixedEndDate) + 1);
+  const elapsedDays = Math.max(0, Math.min(totalDays, diffDays(cfg.startDate, todayDate)));
+
+  return {
+    config: cfg,
+    todayDate,
+    totalMonths,
+    hasBreakClause,
+    fixedEndDate,
+    breakStartDate,
+    leaseEndDate,
+    earliestNoticeDate,
+    earliestMoveOutDate,
+    phase,
+    daysUntilNotice,
+    daysUntilMoveOut,
+    daysToFixedEnd: diffDays(todayDate, fixedEndDate),
+    daysToLeaseEnd: diffDays(todayDate, leaseEndDate),
+    ifNoticeTodayMoveOut,
+    totalDays,
+    fixedDays,
+    elapsedDays
+  };
+}
+
+function evaluateDepositAndFees(rawConfig = {}) {
+  const cfg = normalizeConfig(rawConfig);
+  const totalMonths = cfg.fixedMonths + cfg.openMonths;
+  const depositAmount = Math.round(cfg.monthlyRent * cfg.depositMonths);
+  const advanceAmount = Math.round(cfg.monthlyRent * cfg.advanceMonths);
+  const upfrontTotal = depositAmount + advanceAmount;
+
+  // Stamp Duty Ordinance (Cap. 117) First Schedule Head 1(2)
+  const avgAnnualRent = cfg.monthlyRent * 12;
+  const totalRent = cfg.monthlyRent * totalMonths;
+  let stampDutyRate;
+  let stampDutyTier;
+  let baseDuty;
+
+  if (totalMonths <= 12) {
+    stampDutyRate = 0.0025;
+    stampDutyTier = 'le1y';
+    baseDuty = totalRent * stampDutyRate;
+  } else if (totalMonths <= 36) {
+    stampDutyRate = 0.005;
+    stampDutyTier = '1to3y';
+    baseDuty = avgAnnualRent * stampDutyRate;
+  } else {
+    stampDutyRate = 0.01;
+    stampDutyTier = 'gt3y';
+    baseDuty = avgAnnualRent * stampDutyRate;
+  }
+
+  const stampDutyBaseRounded = cfg.monthlyRent > 0 ? Math.max(1, Math.ceil(baseDuty)) : 0;
+  const counterpartFee = cfg.monthlyRent > 0 ? 5 : 0;
+  const totalStampDuty = stampDutyBaseRounded + counterpartFee;
+  const stampDutyHalf = totalStampDuty / 2;
+  const agentFeeHalf = Math.round(cfg.monthlyRent * 0.5);
+
+  const depositExceedsSduCap = cfg.isSdu && cfg.depositMonths > 2;
+  const depositExceedsMarket = cfg.depositMonths > 2;
+  const checkedCount = FEE_ORDER.filter(k => cfg.checked[k]).length;
+
+  return {
+    config: cfg,
+    depositAmount,
+    advanceAmount,
+    upfrontTotal,
+    stampDutyRate,
+    stampDutyTier,
+    stampDutyBaseRounded,
+    counterpartFee,
+    totalStampDuty,
+    stampDutyHalf,
+    agentFeeHalf,
+    depositExceedsSduCap,
+    depositExceedsMarket,
+    checkedCount,
+    totalChecklistCount: FEE_ORDER.length
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    TERM_PRESETS,
+    DEPOSIT_PRESETS,
+    FEE_ORDER,
+    PAYER_CYCLE,
+    defaultPayers,
+    defaultChecked,
+    isValidYmd,
+    addMonths,
+    addDays,
+    diffDays,
+    normalizeConfig,
+    evaluateTenancy,
+    evaluateDepositAndFees
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'hk-tenancy-guard.language';
+const stateKey = 'hk-tenancy-guard.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  startDate: '2026-01-01',
+  termPreset: '12+12',
+  noticePeriod: '1m',
+  breakRule: 'after-fixed',
+  monthlyRent: 18000,
+  depositMonths: 2,
+  advanceMonths: 1,
+  isSdu: false,
+  leaseMode: 'inclusive',
+  payers: defaultPayers('inclusive'),
+  checked: defaultChecked()
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:hk-tenancy-guard:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:hk-tenancy-guard:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:hk-tenancy-guard:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatHkd(amount) {
+  const n = Number(amount);
+  return 'HK$' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'hk-tenancy-guard', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:hk-tenancy-guard:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:hk-tenancy-guard:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderTimeline(tenancy, t) {
+  const svg = el('timelineSvg');
+  if (!svg) return;
+  const W = 640;
+  const left = 24;
+  const right = W - 24;
+  const span = right - left;
+  const barY = 34;
+  const barH = 12;
+
+  const fixedRatio = tenancy.fixedDays / tenancy.totalDays;
+  const fixedW = Math.max(8, Math.round(span * fixedRatio));
+  const openW = Math.max(0, span - fixedW);
+  const todayRatio = tenancy.elapsedDays / tenancy.totalDays;
+  const todayX = left + Math.round(span * todayRatio);
+
+  const nodes = [];
+
+  // Fixed term bar (warm amber-sand)
+  nodes.push(svgEl('rect', {
+    x: left, y: barY, width: fixedW, height: barH,
+    rx: openW > 0 ? 4 : 6, fill: '#d9a441', 'fill-opacity': 0.85
+  }));
+
+  // Breakable term bar (sage green)
+  if (openW > 0) {
+    nodes.push(svgEl('rect', {
+      x: left + fixedW + 2, y: barY, width: Math.max(4, openW - 2), height: barH,
+      rx: 4, fill: '#2f5746', 'fill-opacity': 0.88
+    }));
+  }
+
+  // Labels above/below
+  nodes.push(svgEl('text', {
+    x: left, y: 18, 'text-anchor': 'start', fill: '#5b665e', 'font-size': 11
+  }, `${t.timelineStart} ${tenancy.config.startDate}`));
+
+  if (openW > 0) {
+    const splitX = left + fixedW;
+    nodes.push(svgEl('line', {
+      x1: splitX, y1: barY - 4, x2: splitX, y2: barY + barH + 4,
+      stroke: '#252f28', 'stroke-width': 1.5
+    }));
+    nodes.push(svgEl('text', {
+      x: Math.min(right - 70, Math.max(left + 70, splitX)), y: 62,
+      'text-anchor': 'middle', fill: '#252f28', 'font-size': 11, 'font-weight': 600
+    }, `${t.timelineFixedEnd} ${tenancy.fixedEndDate}`));
+  }
+
+  nodes.push(svgEl('text', {
+    x: right, y: 18, 'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+  }, `${t.timelineExpiry} ${tenancy.leaseEndDate}`));
+
+  // Today marker dot
+  nodes.push(svgEl('circle', {
+    cx: todayX, cy: barY + barH / 2, r: 6.5,
+    fill: '#fffef9', stroke: '#a63429', 'stroke-width': 2.5
+  }));
+  nodes.push(svgEl('text', {
+    x: Math.min(right - 16, Math.max(left + 16, todayX)), y: barY - 7,
+    'text-anchor': 'middle', fill: '#a63429', 'font-size': 10.5, 'font-weight': 700
+  }, t.timelineToday));
+
+  svg.replaceChildren(...nodes);
+}
+
+function payerLabel(payer, t) {
+  if (payer === 'landlord') return t.payerLandlord;
+  if (payer === 'tenant') return t.payerTenant;
+  return t.payerSplit;
+}
+
+function feeTitle(key, t) {
+  const map = {
+    mgmt: t.feeMgmt,
+    rates: t.feeRates,
+    govRent: t.feeGovRent,
+    utilities: t.feeUtilities,
+    stampCr109: t.feeStampCr109,
+    repairs: t.feeRepairs
+  };
+  return map[key] || key;
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const tenancy = evaluateTenancy(state);
+  const finance = evaluateDepositAndFees(state);
+  state = finance.config;
+
+  // Hero card
+  const pill = el('statusPill');
+  const phaseLabels = {
+    fixed: t.phaseFixed,
+    breakable: t.phaseBreakable,
+    'fixed-only': t.phaseFixedOnly,
+    expired: t.phaseExpired
+  };
+  pill.dataset.status = tenancy.phase;
+  pill.textContent = phaseLabels[tenancy.phase];
+
+  el('safeMoveOutDate').textContent = tenancy.earliestMoveOutDate;
+  el('earliestNoticeLine').textContent = tenancy.earliestNoticeDate
+    ? `${t.earliestNoticePrefix} ${tenancy.earliestNoticeDate}`
+    : t.noBreakClause;
+
+  let todayNote = '';
+  if (tenancy.todayDate < state.startDate) {
+    todayNote = t.todayNoteBeforeStart.replace('{d}', String(diffDays(tenancy.todayDate, state.startDate)));
+  } else if (tenancy.phase === 'expired') {
+    todayNote = t.todayNoteExpired.replace('{d}', String(Math.abs(tenancy.daysToLeaseEnd)));
+  } else if (tenancy.phase === 'fixed-only') {
+    todayNote = t.todayNoteFixedOnly.replace('{d}', String(Math.max(0, tenancy.daysToLeaseEnd)));
+  } else if (tenancy.phase === 'fixed') {
+    todayNote = t.todayNoteBefore.replace('{d}', String(tenancy.daysUntilNotice));
+  } else {
+    todayNote = t.todayNoteBreakable.replace('{date}', tenancy.ifNoticeTodayMoveOut);
+  }
+  el('todayStatusLine').textContent = todayNote;
+  renderTimeline(tenancy, t);
+
+  // Inputs & active pills
+  const startInput = el('startDate');
+  if (document.activeElement !== startInput) startInput.value = state.startDate;
+  const rentInput = el('monthlyRent');
+  if (document.activeElement !== rentInput) rentInput.value = String(state.monthlyRent);
+
+  for (const btn of document.querySelectorAll('[data-term]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.term === state.termPreset));
+  }
+  for (const btn of document.querySelectorAll('[data-notice]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.notice === state.noticePeriod));
+  }
+  for (const btn of document.querySelectorAll('[data-break-rule]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.breakRule === state.breakRule));
+  }
+  const depCombo = `${state.depositMonths}+${state.advanceMonths}`;
+  for (const btn of document.querySelectorAll('[data-dep]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.dep === depCombo));
+  }
+  el('sduBtn').setAttribute('aria-pressed', String(state.isSdu));
+  for (const btn of document.querySelectorAll('[data-lease-mode]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.leaseMode === state.leaseMode));
+  }
+
+  // Key dates
+  el('dateFixedEnd').textContent = tenancy.fixedEndDate;
+  el('dateBreakStart').textContent = tenancy.breakStartDate || t.keyDatesNone;
+  el('dateLeaseEnd').textContent = tenancy.leaseEndDate;
+
+  // Deposit & Stamp duty breakdown
+  el('bdDeposit').textContent = formatHkd(finance.depositAmount);
+  el('bdAdvance').textContent = formatHkd(finance.advanceAmount);
+  el('bdUpfront').textContent = formatHkd(finance.upfrontTotal);
+  el('bdStampDuty').textContent = `${formatHkd(finance.totalStampDuty)} / ${formatHkd(finance.stampDutyHalf)}`;
+
+  const warn = el('depositWarn');
+  if (finance.depositExceedsSduCap) {
+    warn.hidden = false;
+    warn.textContent = t.sduWarn;
+  } else if (finance.depositExceedsMarket) {
+    warn.hidden = false;
+    warn.textContent = t.marketWarn;
+  } else {
+    warn.hidden = true;
+    warn.textContent = '';
+  }
+
+  // Checklist
+  el('checklistProgress').textContent = t.checklistProgress
+    .replace('{done}', String(finance.checkedCount))
+    .replace('{total}', String(finance.totalChecklistCount));
+  for (const key of FEE_ORDER) {
+    const chk = document.querySelector(`[data-fee-check="${key}"]`);
+    if (chk) chk.setAttribute('aria-pressed', String(Boolean(state.checked[key])));
+    const pillBtn = document.querySelector(`[data-fee-payer="${key}"]`);
+    if (pillBtn) {
+      const p = state.payers[key];
+      pillBtn.dataset.payer = p;
+      pillBtn.textContent = payerLabel(p, t);
+      pillBtn.setAttribute('aria-label', t.payerAria.replace('{item}', feeTitle(key, t)));
+    }
+  }
+}
+
+// Event wiring
+el('startDate').onchange = () => {
+  if (!isValidYmd(el('startDate').value)) {
+    el('startDate').value = state.startDate;
+    return;
+  }
+  state = normalizeConfig({ ...state, startDate: el('startDate').value });
+  saveState();
+  render();
+};
+
+for (const btn of document.querySelectorAll('[data-term]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, termPreset: btn.dataset.term });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-notice]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, noticePeriod: btn.dataset.notice });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-break-rule]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, breakRule: btn.dataset.breakRule });
+    saveState();
+    render();
+  };
+}
+
+function updateRent(next) {
+  state = normalizeConfig({ ...state, monthlyRent: next });
+  saveState();
+  render();
+}
+
+el('rentDown').onclick = () => updateRent(state.monthlyRent - 500);
+el('rentUp').onclick = () => updateRent(state.monthlyRent + 500);
+el('monthlyRent').oninput = () => {
+  const v = Number(el('monthlyRent').value);
+  if (Number.isFinite(v) && v >= 1000) updateRent(v);
+};
+el('monthlyRent').onblur = () => { el('monthlyRent').value = String(state.monthlyRent); };
+
+for (const btn of document.querySelectorAll('[data-dep]')) {
+  btn.onclick = () => {
+    const preset = DEPOSIT_PRESETS[btn.dataset.dep];
+    if (!preset) return;
+    state = normalizeConfig({ ...state, ...preset });
+    saveState();
+    render();
+  };
+}
+
+el('sduBtn').onclick = () => {
+  state = normalizeConfig({ ...state, isSdu: !state.isSdu });
+  saveState();
+  render();
+};
+
+for (const btn of document.querySelectorAll('[data-lease-mode]')) {
+  btn.onclick = () => {
+    const mode = btn.dataset.leaseMode;
+    state = normalizeConfig({ ...state, leaseMode: mode, payers: defaultPayers(mode) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-fee-check]')) {
+  btn.onclick = () => {
+    const key = btn.dataset.feeCheck;
+    state = normalizeConfig({
+      ...state,
+      checked: { ...state.checked, [key]: !state.checked[key] }
+    });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-fee-payer]')) {
+  btn.onclick = () => {
+    const key = btn.dataset.feePayer;
+    const idx = PAYER_CYCLE.indexOf(state.payers[key]);
+    const next = PAYER_CYCLE[(idx + 1) % PAYER_CYCLE.length];
+    state = normalizeConfig({
+      ...state,
+      payers: { ...state.payers, [key]: next }
+    });
+    saveState();
+    render();
+  };
+}
+
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const tenancy = evaluateTenancy(state);
+  const finance = evaluateDepositAndFees(state);
+  const noticeLabel = state.noticePeriod === '2m' ? t.notice2m : state.noticePeriod === '14d' ? t.notice14d : t.notice1m;
+  const ruleLabel = state.breakRule === 'before-fixed' ? t.ruleBeforeFixed : t.ruleAfterFixed;
+  const modeLabel = state.leaseMode === 'exclusive' ? t.leaseModeExclusive : t.leaseModeInclusive;
+  const feeSummary = FEE_ORDER.map(k => `${feeTitle(k, t)}: ${payerLabel(state.payers[k], t)}`).join('; ');
+  const text = t.summaryTemplate
+    .replace('{start}', state.startDate)
+    .replace('{term}', state.termPreset)
+    .replace('{notice}', noticeLabel)
+    .replace('{rule}', ruleLabel)
+    .replace('{fixedEnd}', tenancy.fixedEndDate)
+    .replace('{earliestNotice}', tenancy.earliestNoticeDate || t.keyDatesNone)
+    .replace('{moveOut}', tenancy.earliestMoveOutDate)
+    .replace('{expiry}', tenancy.leaseEndDate)
+    .replace('{rent}', state.monthlyRent.toLocaleString('en-US'))
+    .replace('{depAdv}', `${state.depositMonths}+${state.advanceMonths}`)
+    .replace('{upfront}', finance.upfrontTotal.toLocaleString('en-US'))
+    .replace('{dep}', finance.depositAmount.toLocaleString('en-US'))
+    .replace('{adv}', finance.advanceAmount.toLocaleString('en-US'))
+    .replace('{duty}', finance.totalStampDuty.toLocaleString('en-US'))
+    .replace('{dutyHalf}', finance.stampDutyHalf.toLocaleString('en-US'))
+    .replace('{mode}', modeLabel)
+    .replace('{fees}', feeSummary);
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = JSON.parse(JSON.stringify(state));
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'hk-tenancy-guard-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey === event.metaKey || event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
