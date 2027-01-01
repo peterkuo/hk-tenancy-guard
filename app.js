@@ -1,549 +1,499 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'hk-tenancy-guard.language';
-const stateKey = 'hk-tenancy-guard.state.v1';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoBtn = el('undoBtn');
+(() => {
+  const calc = globalThis.hkTenancyGuardCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  startDate: '2026-01-01',
-  termPreset: '12+12',
-  noticePeriod: '1m',
-  breakRule: 'after-fixed',
-  monthlyRent: 18000,
-  depositMonths: 2,
-  advanceMonths: 1,
-  isSdu: false,
-  leaseMode: 'inclusive',
-  payers: defaultPayers('inclusive'),
-  checked: defaultChecked()
-});
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
 
-let state = loadState();
-let lastUndoSnapshot = null;
-let toastTimer = 0;
-
-function showToast(message, options = {}) {
-  if (!toast || !toastText) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (options.canUndo && undoBtn) {
-    undoBtn.hidden = false;
-    toast.classList.add('has-action');
-  } else if (undoBtn) {
-    undoBtn.hidden = true;
-    toast.classList.remove('has-action');
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'has-action');
-    if (undoBtn) undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
-}
-
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
-
-function currentLang() {
-  return choice || detectLanguage(navigator.languages, navigator.language);
-}
-
-function formatHkd(amount) {
-  const n = Number(amount);
-  return 'HK$' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
-}
-
-function translate() {
-  const code = currentLang();
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  document.title = t.appTitle;
-  el('appTitle').textContent = t.appTitle;
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
-  }
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (Object.hasOwn(t, key)) node.textContent = t[key];
-  }
-  const moreApps = el('moreApps');
-  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'hk-tenancy-guard', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-  render();
-}
-
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
-  }
-  translate();
-};
-
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-
-const shareBtn = el('share');
-if (shareBtn) {
-  shareBtn.onclick = async () => {
-    const t = messages[currentLang()];
-    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-    const title = document.title;
-    const summary = url ? `${title} — ${url}` : title;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share(url ? { title, text: title, url } : { title, text: title });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
       }
-    }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast(t.shareCopied);
-        return;
-      } catch {}
-    }
-    try {
-      const area = document.createElement('textarea');
-      area.value = summary;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      showToast(ok ? t.shareCopied : t.shareFailed);
-    } catch {
-      showToast(t.shareFailed);
-    }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-}
 
-function svgEl(tag, attrs = {}, text = '') {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  if (text) node.textContent = text;
-  return node;
-}
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'zh-TW';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
 
-function renderTimeline(tenancy, t) {
-  const svg = el('timelineSvg');
-  if (!svg) return;
-  const W = 640;
-  const left = 24;
-  const right = W - 24;
-  const span = right - left;
-  const barY = 34;
-  const barH = 12;
-
-  const fixedRatio = tenancy.fixedDays / tenancy.totalDays;
-  const fixedW = Math.max(8, Math.round(span * fixedRatio));
-  const openW = Math.max(0, span - fixedW);
-  const todayRatio = tenancy.elapsedDays / tenancy.totalDays;
-  const todayX = left + Math.round(span * todayRatio);
-
-  const nodes = [];
-
-  // Fixed term bar (warm amber-sand)
-  nodes.push(svgEl('rect', {
-    x: left, y: barY, width: fixedW, height: barH,
-    rx: openW > 0 ? 4 : 6, fill: '#d9a441', 'fill-opacity': 0.85
-  }));
-
-  // Breakable term bar (sage green)
-  if (openW > 0) {
-    nodes.push(svgEl('rect', {
-      x: left + fixedW + 2, y: barY, width: Math.max(4, openW - 2), height: barH,
-      rx: 4, fill: '#2f5746', 'fill-opacity': 0.88
-    }));
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m['zh-TW'] || m.en || {};
   }
 
-  // Labels above/below
-  nodes.push(svgEl('text', {
-    x: left, y: 18, 'text-anchor': 'start', fill: '#5b665e', 'font-size': 11
-  }, `${t.timelineStart} ${tenancy.config.startDate}`));
-
-  if (openW > 0) {
-    const splitX = left + fixedW;
-    nodes.push(svgEl('line', {
-      x1: splitX, y1: barY - 4, x2: splitX, y2: barY + barH + 4,
-      stroke: '#252f28', 'stroke-width': 1.5
-    }));
-    nodes.push(svgEl('text', {
-      x: Math.min(right - 70, Math.max(left + 70, splitX)), y: 62,
-      'text-anchor': 'middle', fill: '#252f28', 'font-size': 11, 'font-weight': 600
-    }, `${t.timelineFixedEnd} ${tenancy.fixedEndDate}`));
+  function formatNumCents(cents) {
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-' : '') + grouped + '.' + rem;
   }
 
-  nodes.push(svgEl('text', {
-    x: right, y: 18, 'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
-  }, `${t.timelineExpiry} ${tenancy.leaseEndDate}`));
-
-  // Today marker dot
-  nodes.push(svgEl('circle', {
-    cx: todayX, cy: barY + barH / 2, r: 6.5,
-    fill: '#fffef9', stroke: '#a63429', 'stroke-width': 2.5
-  }));
-  nodes.push(svgEl('text', {
-    x: Math.min(right - 16, Math.max(left + 16, todayX)), y: barY - 7,
-    'text-anchor': 'middle', fill: '#a63429', 'font-size': 10.5, 'font-weight': 700
-  }, t.timelineToday));
-
-  svg.replaceChildren(...nodes);
-}
-
-function payerLabel(payer, t) {
-  if (payer === 'landlord') return t.payerLandlord;
-  if (payer === 'tenant') return t.payerTenant;
-  return t.payerSplit;
-}
-
-function feeTitle(key, t) {
-  const map = {
-    mgmt: t.feeMgmt,
-    rates: t.feeRates,
-    govRent: t.feeGovRent,
-    utilities: t.feeUtilities,
-    stampCr109: t.feeStampCr109,
-    repairs: t.feeRepairs
-  };
-  return map[key] || key;
-}
-
-function render() {
-  const code = currentLang();
-  const t = messages[code];
-  const tenancy = evaluateTenancy(state);
-  const finance = evaluateDepositAndFees(state);
-  state = finance.config;
-
-  // Hero card
-  const pill = el('statusPill');
-  const phaseLabels = {
-    fixed: t.phaseFixed,
-    breakable: t.phaseBreakable,
-    'fixed-only': t.phaseFixedOnly,
-    expired: t.phaseExpired
-  };
-  pill.dataset.status = tenancy.phase;
-  pill.textContent = phaseLabels[tenancy.phase];
-
-  el('safeMoveOutDate').textContent = tenancy.earliestMoveOutDate;
-  el('earliestNoticeLine').textContent = tenancy.earliestNoticeDate
-    ? `${t.earliestNoticePrefix} ${tenancy.earliestNoticeDate}`
-    : t.noBreakClause;
-
-  let todayNote = '';
-  if (tenancy.todayDate < state.startDate) {
-    todayNote = t.todayNoteBeforeStart.replace('{d}', String(diffDays(tenancy.todayDate, state.startDate)));
-  } else if (tenancy.phase === 'expired') {
-    todayNote = t.todayNoteExpired.replace('{d}', String(Math.abs(tenancy.daysToLeaseEnd)));
-  } else if (tenancy.phase === 'fixed-only') {
-    todayNote = t.todayNoteFixedOnly.replace('{d}', String(Math.max(0, tenancy.daysToLeaseEnd)));
-  } else if (tenancy.phase === 'fixed') {
-    todayNote = t.todayNoteBefore.replace('{d}', String(tenancy.daysUntilNotice));
-  } else {
-    todayNote = t.todayNoteBreakable.replace('{date}', tenancy.ifNoticeTodayMoveOut);
-  }
-  el('todayStatusLine').textContent = todayNote;
-  renderTimeline(tenancy, t);
-
-  // Inputs & active pills
-  const startInput = el('startDate');
-  if (document.activeElement !== startInput) startInput.value = state.startDate;
-  const rentInput = el('monthlyRent');
-  if (document.activeElement !== rentInput) rentInput.value = String(state.monthlyRent);
-
-  for (const btn of document.querySelectorAll('[data-term]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.term === state.termPreset));
-  }
-  for (const btn of document.querySelectorAll('[data-notice]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.notice === state.noticePeriod));
-  }
-  for (const btn of document.querySelectorAll('[data-break-rule]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.breakRule === state.breakRule));
-  }
-  const depCombo = `${state.depositMonths}+${state.advanceMonths}`;
-  for (const btn of document.querySelectorAll('[data-dep]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.dep === depCombo));
-  }
-  el('sduBtn').setAttribute('aria-pressed', String(state.isSdu));
-  for (const btn of document.querySelectorAll('[data-lease-mode]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.leaseMode === state.leaseMode));
+  function formatHkdCents(cents, showPlus = false) {
+    const num = formatNumCents(cents);
+    if (num === '—') return '—';
+    if (num.startsWith('-')) return '-HK$ ' + num.slice(1);
+    return (showPlus && Number(cents) > 0 ? '+HK$ ' : 'HK$ ') + num;
   }
 
-  // Key dates
-  el('dateFixedEnd').textContent = tenancy.fixedEndDate;
-  el('dateBreakStart').textContent = tenancy.breakStartDate || t.keyDatesNone;
-  el('dateLeaseEnd').textContent = tenancy.leaseEndDate;
-
-  // Deposit & Stamp duty breakdown
-  el('bdDeposit').textContent = formatHkd(finance.depositAmount);
-  el('bdAdvance').textContent = formatHkd(finance.advanceAmount);
-  el('bdUpfront').textContent = formatHkd(finance.upfrontTotal);
-  el('bdStampDuty').textContent = `${formatHkd(finance.totalStampDuty)} / ${formatHkd(finance.stampDutyHalf)}`;
-
-  const warn = el('depositWarn');
-  if (finance.depositExceedsSduCap) {
-    warn.hidden = false;
-    warn.textContent = t.sduWarn;
-  } else if (finance.depositExceedsMarket) {
-    warn.hidden = false;
-    warn.textContent = t.marketWarn;
-  } else {
-    warn.hidden = true;
-    warn.textContent = '';
+  function formatPctBps(bps) {
+    const n = Number(bps);
+    if (!Number.isFinite(n)) return '—';
+    const sign = n > 0 ? '+' : (n < 0 ? '-' : '');
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    return `${sign}${whole}.${rem}%`;
   }
 
-  // Checklist
-  el('checklistProgress').textContent = t.checklistProgress
-    .replace('{done}', String(finance.checkedCount))
-    .replace('{total}', String(finance.totalChecklistCount));
-  for (const key of FEE_ORDER) {
-    const chk = document.querySelector(`[data-fee-check="${key}"]`);
-    if (chk) chk.setAttribute('aria-pressed', String(Boolean(state.checked[key])));
-    const pillBtn = document.querySelector(`[data-fee-payer="${key}"]`);
-    if (pillBtn) {
-      const p = state.payers[key];
-      pillBtn.dataset.payer = p;
-      pillBtn.textContent = payerLabel(p, t);
-      pillBtn.setAttribute('aria-label', t.payerAria.replace('{item}', feeTitle(key, t)));
-    }
-  }
-}
-
-// Event wiring
-el('startDate').onchange = () => {
-  if (!isValidYmd(el('startDate').value)) {
-    el('startDate').value = state.startDate;
-    return;
-  }
-  state = normalizeConfig({ ...state, startDate: el('startDate').value });
-  saveState();
-  render();
-};
-
-for (const btn of document.querySelectorAll('[data-term]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, termPreset: btn.dataset.term });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-notice]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, noticePeriod: btn.dataset.notice });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-break-rule]')) {
-  btn.onclick = () => {
-    state = normalizeConfig({ ...state, breakRule: btn.dataset.breakRule });
-    saveState();
-    render();
-  };
-}
-
-function updateRent(next) {
-  state = normalizeConfig({ ...state, monthlyRent: next });
-  saveState();
-  render();
-}
-
-el('rentDown').onclick = () => updateRent(state.monthlyRent - 500);
-el('rentUp').onclick = () => updateRent(state.monthlyRent + 500);
-el('monthlyRent').oninput = () => {
-  const v = Number(el('monthlyRent').value);
-  if (Number.isFinite(v) && v >= 1000) updateRent(v);
-};
-el('monthlyRent').onblur = () => { el('monthlyRent').value = String(state.monthlyRent); };
-
-for (const btn of document.querySelectorAll('[data-dep]')) {
-  btn.onclick = () => {
-    const preset = DEPOSIT_PRESETS[btn.dataset.dep];
-    if (!preset) return;
-    state = normalizeConfig({ ...state, ...preset });
-    saveState();
-    render();
-  };
-}
-
-el('sduBtn').onclick = () => {
-  state = normalizeConfig({ ...state, isSdu: !state.isSdu });
-  saveState();
-  render();
-};
-
-for (const btn of document.querySelectorAll('[data-lease-mode]')) {
-  btn.onclick = () => {
-    const mode = btn.dataset.leaseMode;
-    state = normalizeConfig({ ...state, leaseMode: mode, payers: defaultPayers(mode) });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-fee-check]')) {
-  btn.onclick = () => {
-    const key = btn.dataset.feeCheck;
-    state = normalizeConfig({
-      ...state,
-      checked: { ...state.checked, [key]: !state.checked[key] }
+  function setLang(lang, persist = true) {
+    currentLang = lang === 'en' ? 'en' : 'zh-TW';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
     });
-    saveState();
-    render();
-  };
-}
-
-for (const btn of document.querySelectorAll('[data-fee-payer]')) {
-  btn.onclick = () => {
-    const key = btn.dataset.feePayer;
-    const idx = PAYER_CYCLE.indexOf(state.payers[key]);
-    const next = PAYER_CYCLE[(idx + 1) % PAYER_CYCLE.length];
-    state = normalizeConfig({
-      ...state,
-      payers: { ...state.payers, [key]: next }
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
     });
-    saveState();
     render();
-  };
-}
+  }
 
-el('copySummary').onclick = async () => {
-  const t = messages[currentLang()];
-  const tenancy = evaluateTenancy(state);
-  const finance = evaluateDepositAndFees(state);
-  const noticeLabel = state.noticePeriod === '2m' ? t.notice2m : state.noticePeriod === '14d' ? t.notice14d : t.notice1m;
-  const ruleLabel = state.breakRule === 'before-fixed' ? t.ruleBeforeFixed : t.ruleAfterFixed;
-  const modeLabel = state.leaseMode === 'exclusive' ? t.leaseModeExclusive : t.leaseModeInclusive;
-  const feeSummary = FEE_ORDER.map(k => `${feeTitle(k, t)}: ${payerLabel(state.payers[k], t)}`).join('; ');
-  const text = t.summaryTemplate
-    .replace('{start}', state.startDate)
-    .replace('{term}', state.termPreset)
-    .replace('{notice}', noticeLabel)
-    .replace('{rule}', ruleLabel)
-    .replace('{fixedEnd}', tenancy.fixedEndDate)
-    .replace('{earliestNotice}', tenancy.earliestNoticeDate || t.keyDatesNone)
-    .replace('{moveOut}', tenancy.earliestMoveOutDate)
-    .replace('{expiry}', tenancy.leaseEndDate)
-    .replace('{rent}', state.monthlyRent.toLocaleString('en-US'))
-    .replace('{depAdv}', `${state.depositMonths}+${state.advanceMonths}`)
-    .replace('{upfront}', finance.upfrontTotal.toLocaleString('en-US'))
-    .replace('{dep}', finance.depositAmount.toLocaleString('en-US'))
-    .replace('{adv}', finance.advanceAmount.toLocaleString('en-US'))
-    .replace('{duty}', finance.totalStampDuty.toLocaleString('en-US'))
-    .replace('{dutyHalf}', finance.stampDutyHalf.toLocaleString('en-US'))
-    .replace('{mode}', modeLabel)
-    .replace('{fees}', feeSummary);
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      showToast(t.copied);
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
+
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
+
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
+
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
+
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
+
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
+  }
+
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
+
+    syncInputsToDom();
+    renderAlerts();
+
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
+
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msMaxRentVal', 'msMaxPctVal', 'msStampVal',
+      'kpiMaxNewRentVal', 'kpiMaxPctVal', 'kpiStampDutyVal', 'kpiUpfrontVal',
+      'rowCurrentRentVal', 'rowMaxPctVal', 'rowMaxNewRentVal', 'rowRentDeltaVal',
+      'rowSduCapVal', 'rowDepositVal', 'rowAdvanceVal', 'rowUpfrontVal',
+      'rowStampBaseRawVal', 'rowStampBaseRoundedVal', 'rowStampDutyBreakdownVal',
+      'rowTotalMoveInVal', 'rowRenewalStampVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
+      return;
+    }
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
+
+    const curCents = Math.round(Number(runtime.currentRentHkd) * 100);
+    setText('msMaxRentVal', formatNumCents(res.maxNewRentHkd));
+    setText('msMaxPctVal', formatPctBps(res.maxAllowedPctBps));
+    setText('msStampVal', formatNumCents(res.stampDutyTotalHkd));
+
+    setText('kpiMaxNewRentVal', formatHkdCents(res.maxNewRentHkd));
+    setText('kpiMaxPctVal', formatPctBps(res.maxAllowedPctBps));
+    setText('kpiStampDutyVal', formatHkdCents(res.stampDutyTotalHkd));
+    setText('kpiUpfrontVal', formatHkdCents(res.upfrontCashHkd));
+
+    setText('rowCurrentRentVal', formatHkdCents(curCents));
+    setText('rowMaxPctVal', formatPctBps(res.maxAllowedPctBps));
+    setText('rowMaxNewRentVal', formatHkdCents(res.maxNewRentHkd));
+    setText('rowRentDeltaVal', formatHkdCents(res.rentDeltaHkd, true));
+    setText('rowSduCapVal', `${formatHkdCents(res.sduDepositCapHkd)} / ${formatHkdCents(res.sduSecondTermDepositCapHkd)}`);
+    setText('rowDepositVal', `${formatHkdCents(res.depositAmountHkd)} (${runtime.depositMonths}m)`);
+    setText('rowAdvanceVal', `${formatHkdCents(res.advanceRentHkd)} (${runtime.advanceMonths}m)`);
+    setText('rowUpfrontVal', formatHkdCents(res.upfrontCashHkd));
+    setText('rowStampBaseRawVal', formatHkdCents(res.stampDutyRentBaseRawHkd));
+    setText('rowStampBaseRoundedVal', `${formatHkdCents(res.stampDutyRentBaseRoundedHkd)} (${(res.stampDutyRateBps / 100).toFixed(2)}%)`);
+    setText('rowStampDutyBreakdownVal', `${formatHkdCents(res.stampDutyBaseHkd)} + HK$ 5.00 = ${formatHkdCents(res.stampDutyTotalHkd)} (${formatHkdCents(res.stampDutyHalfHkd)} / 50%)`);
+    setText('rowTotalMoveInVal', formatHkdCents(res.totalMoveInWithHalfStampHkd));
+    setText('rowRenewalStampVal', formatHkdCents(res.renewalStampDutyTotalHkd));
+
+    let bannerMsg;
+    let bannerClass = 'status-ok';
+    if (runtime.tenancyType === 'general_residential') {
+      bannerMsg = d.stGeneral;
+    } else if (res.isCapHit) {
+      bannerMsg = d.stCapHit;
+      bannerClass = 'status-warn';
+    } else if (res.isMandatoryReduction) {
+      bannerMsg = d.stMandatoryReduction;
+      bannerClass = 'status-warn';
     } else {
-      showToast(t.copyFallback);
+      bannerMsg = d.stWithinCap;
     }
-  } catch {
-    showToast(t.copyFallback);
-  }
-};
-
-el('resetBtn').onclick = () => {
-  lastUndoSnapshot = JSON.parse(JSON.stringify(state));
-  state = normalizeConfig(DEFAULT_STATE);
-  saveState();
-  render();
-  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
-};
-
-undoBtn.onclick = () => {
-  if (!lastUndoSnapshot) return;
-  state = normalizeConfig(lastUndoSnapshot);
-  lastUndoSnapshot = null;
-  saveState();
-  render();
-  clearTimeout(toastTimer);
-  toast.classList.remove('show', 'has-action');
-  undoBtn.hidden = true;
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-  }
-};
-
-// Global keyboard shortcut '?' to open Help when not typing in an input
-document.addEventListener('keydown', event => {
-  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!dialog.open) {
-      event.preventDefault();
-      dialog.showModal();
+    if (res.depositExceedsSduCap) {
+      bannerMsg += d.stDepositViolationSuffix;
+      bannerClass = 'status-danger';
+    }
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerClass;
+      statusEl.textContent = bannerMsg;
     }
   }
-});
 
-// Global error boundary fallback
-window.addEventListener('error', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
-window.addEventListener('unhandledrejection', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
 
-translate();
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
+    } else {
+      drafts = { ...drafts, [id]: raw };
+    }
+    render();
+  }
+
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    return [
+      d.title,
+      `${d.lblCurrentRent}: HK$ ${runtime.currentRentHkd} | ${d.lblRvdPct}: ${runtime.rvdIndexChangePct}%`,
+      `${d.kpiMaxNewRent}: ${formatHkdCents(r.maxNewRentHkd)} (${formatPctBps(r.maxAllowedPctBps)}) | ${d.kpiStampDuty}: ${formatHkdCents(r.stampDutyTotalHkd)} | ${d.kpiUpfront}: ${formatHkdCents(r.upfrontCashHkd)}`
+    ].join('\n');
+  }
+
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : 'Metric';
+    const colVal = currentLang === 'zh-TW' ? '數值' : 'Value';
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblCurrentRent, runtime.currentRentHkd],
+      [d.lblRvdPct, runtime.rvdIndexChangePct + '%'],
+      [d.lblTenancyType, runtime.tenancyType === 'sdu_part_iva' ? d.optSdu : d.optGeneral],
+      [d.lblLeaseTerm, runtime.leaseTermMonths + 'm'],
+      [d.rowMaxPct, formatPctBps(r.maxAllowedPctBps)],
+      [d.rowMaxNewRent, formatHkdCents(r.maxNewRentHkd)],
+      [d.rowRentDelta, formatHkdCents(r.rentDeltaHkd, true)],
+      [d.rowDeposit, formatHkdCents(r.depositAmountHkd)],
+      [d.rowAdvance, formatHkdCents(r.advanceRentHkd)],
+      [d.rowUpfront, formatHkdCents(r.upfrontCashHkd)],
+      [d.rowStampBaseRaw, formatHkdCents(r.stampDutyRentBaseRawHkd)],
+      [d.rowStampBaseRounded, formatHkdCents(r.stampDutyRentBaseRoundedHkd)],
+      [d.kpiStampDuty, formatHkdCents(r.stampDutyTotalHkd)],
+      [d.rowTotalMoveIn, formatHkdCents(r.totalMoveInWithHalfStampHkd)],
+      [d.rowRenewalStamp, formatHkdCents(r.renewalStampDutyTotalHkd)]
+    ];
+    shell.exportCsvFile('hk-tenancy-guard-2026.csv', rows);
+    showToast(d.csvDone);
+  }
+
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'zh-TW' || savedLang.value === 'en'))
+      ? savedLang.value
+      : 'zh-TW';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('hk-tenancy-guard', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => {
+      if (typeof window.print === 'function') window.print();
+    });
+
+    const dlg = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => {
+      if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+    });
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => {
+      if (dlg && typeof dlg.close === 'function') dlg.close();
+    });
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => !storage.getState().dirtyUnsaved && Object.keys(drafts).length === 0;
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

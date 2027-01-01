@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "hk-tenancy-guard",
+  "defaultLang": "zh-TW",
+  "accent": "#2f5746",
+  "accentSoft": "#e6f0ec",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "d001a25aaf2d1f8e9d8ae44a299f184b8ea094119b10593ca3ef7a9bd9562446",
+    "site.js": "e5363ae75ef250ff466d499b453f61d0a7debb6b7efc0e302738f65907f38f00",
+    "download.js": "85170d59752081590e0b04f48d2df7f6de8c1b02696a0b6318ffcdcf12465f58",
+    "style.css": "bf63746a8154b9f6e77b741733f6e625a139cd0b0821bef014c1c1e966647c3c"
+  }
+}

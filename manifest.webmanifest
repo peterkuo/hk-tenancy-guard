@@ -1,12 +1,12 @@
 {
-  "name": "HK Tenancy Fixed/Break Check",
+  "name": "HK Tenancy & SDU Rent Cap Guard",
   "short_name": "HK Tenancy",
-  "lang": "en",
+  "lang": "zh-TW",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f7f7f4",
+  "theme_color": "#2f5746",
   "icons": [
     {
       "src": "./icons/app-192.png",

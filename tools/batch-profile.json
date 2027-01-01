@@ -1,0 +1,69 @@
+{
+  "version": "1.2.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "HK-TENANCY-RENT: Strict positive HKD monthly rent parser (1.00..500000.00, 2dp cents, ungrouped, unsigned)",
+      "regional": true
+    },
+    "currentRentField": {
+      "kind": "field",
+      "basis": "Current monthly rent in HKD (1.00..500000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "rvdIndexChangeField": {
+      "kind": "field",
+      "basis": "RVD rental index % change (-100.00..100.00, signed, <=2dp)",
+      "regional": true
+    },
+    "tenancyTypeField": {
+      "kind": "field",
+      "basis": "Tenancy type enum (sdu_part_iva / general_residential)",
+      "regional": true
+    },
+    "leaseTermField": {
+      "kind": "field",
+      "basis": "Lease term months enum (12 / 24 / 36 / 48)",
+      "regional": true
+    },
+    "depositMonthsField": {
+      "kind": "field",
+      "basis": "Security deposit months enum (1 / 2 / 3)",
+      "regional": true
+    },
+    "advanceMonthsField": {
+      "kind": "field",
+      "basis": "Advance rent months enum (0 / 1)",
+      "regional": true
+    },
+    "sduRentCapCeiling": {
+      "kind": "boundary",
+      "basis": "Cap. 7 Part IVA statutory ceiling at +10.00% (1000 bps)",
+      "regional": true
+    },
+    "mandatoryReductionZero": {
+      "kind": "boundary",
+      "basis": "Cap. 7 Part IVA mandatory rent reduction triggers strictly when rvdIndexChangePct < 0",
+      "regional": true
+    }
+  }
+}

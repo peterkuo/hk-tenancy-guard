@@ -56,3 +56,16 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs hk-tenancy-guard
 - **公關佇列**：已透過 `publish-app.mjs hk-tenancy-guard --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+- 2026-12-29 v003 本機候選修正 HK-TENANCY-GUARD-P1-001 不同死約月數沿用固定 12／13 月說明。原例、恢復、離線與工具檢查見 T3 wave2 回條。未提交、未發布，待獨立複驗。
+
+- T3 phase9 v003，本機靜態修正 css-grid-unbounded-single-col、css-top-gap-double-safe-area、header-language-select、missing-data-region。網頁與離線測試見 phase9/T3/hk-tenancy-guard.json。LAW_META 與複核提示待查證，未找到原有 reviewDue，未推定日期或更動公式。未提交或發布，待獨立複驗。
+
+## 2027-01-01 T3-LOW #22 法規修繕與 `calculator-kit v1.2` (`v1.1.0-shell`) 升級（`v003`）
+- **測試範圍設定**：[test-profile.json](../tools/test-profile.json)（`status: confirmed`，`checkedVersion: v003`）
+- **法規規格書**：[LAW-SPEC.md](LAW-SPEC.md)（`R0-VERIFIED`，2022-01-22 至 2026-12-31，`reviewDue: 2027-01-01`）
+- **修繕內容**：
+  1. 升級至 `calculator-kit v1.2` 單引擎（`tools/calculator-kit/descriptor.json` → `calc-descriptor.js` + `calc.js`）與鎖定殼層 `v1.1.0-shell`（`shell.lock.json`）。
+  2. 完整實作香港《業主與租客（綜合）條例》（第 7 章第 IVA 部）劏房次期續租加幅上限 `min(rvdIndexChangePct, 10%)`、負指數強制減租、2 個月按金上限警示，採整數港仙（BigInt cents）與 `HALF_UP` 進位。
+  3. 修正《印花稅條例》（第 117 章）附表 1 第 1(2) 類租約印花稅：先將計稅租金基數向上無條件進位至每 HK$100（`CEIL`），再將稅額進位至每 HK$1（最低 HK$1）並加計複本 HK$5。
+  4. 建立 34 組獨立手算 Oracle（`tools/oracles/compact.json` → `tools/oracles/index.json` + `tools/r230-probes.json`），保留原 18 語系 `tools/directory-names.json`。

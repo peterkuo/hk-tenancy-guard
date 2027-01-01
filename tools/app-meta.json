@@ -1,0 +1,47 @@
+{
+  "slug": "hk-tenancy-guard",
+  "region": "HK",
+  "modelFamily": "M11",
+  "defaultLang": "zh-TW",
+  "themeColor": "#2f5746",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "HK Tenancy & SDU Rent Cap Guard",
+  "displayNameZh": "香港租約生約死約、劏房加租上限與印花稅",
+  "shortName": "HK Tenancy",
+  "descriptionEn": "Offline Hong Kong tenancy calculator: Cap. 7 Part IVA subdivided unit (SDU) 10% renewal rent cap & mandatory negative-index reduction, 2-month deposit cap, and Cap. 117 lease stamp duty with HK$100 rent-base round-up.",
+  "langs": ["zh-TW", "en"],
+  "presets": {
+    "sduStd6k": {
+      "currentRentHkd": "6000.00",
+      "rvdIndexChangePct": "6.50",
+      "tenancyType": "sdu_part_iva",
+      "leaseTermMonths": "24",
+      "depositMonths": "2",
+      "advanceMonths": "1"
+    },
+    "sduCap12pct": {
+      "currentRentHkd": "6000.00",
+      "rvdIndexChangePct": "12.00",
+      "tenancyType": "sdu_part_iva",
+      "leaseTermMonths": "24",
+      "depositMonths": "2",
+      "advanceMonths": "1"
+    },
+    "sduNeg3pct": {
+      "currentRentHkd": "6000.00",
+      "rvdIndexChangePct": "-3.00",
+      "tenancyType": "sdu_part_iva",
+      "leaseTermMonths": "24",
+      "depositMonths": "2",
+      "advanceMonths": "1"
+    },
+    "flat18k1plus1": {
+      "currentRentHkd": "18000.00",
+      "rvdIndexChangePct": "6.50",
+      "tenancyType": "general_residential",
+      "leaseTermMonths": "24",
+      "depositMonths": "2",
+      "advanceMonths": "1"
+    }
+  }
+}

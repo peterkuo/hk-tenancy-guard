@@ -1,22 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-TW" data-region="HK">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="HK Tenancy Fixed/Break Check — offline Hong Kong 1+1 fixed/break ('死約/生約') notice date calculator, 2+1 deposit & Cap. 117 stamp duty check, and rates/management fee checklist.">
+  <meta name="theme-color" content="#2f5746">
+  <meta name="description" content="香港租約生約死約、劏房（第7章第IVA部）次期續租加幅上限（差估署租金指數或10%取較低、負指數強制減租、2個月按金上限）及第117章租約印花稅（每HK$100進位）離線試算工具。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="HK Tenancy Fixed/Break Check">
-  <meta property="og:description" content="Calculate Hong Kong 1+1 fixed/break ('死約/生約') notice dates, 2+1 deposit, Cap. 117 stamp duty, and rates/management fee checklist offline.">
-  <title>HK Tenancy Fixed/Break Check</title>
+  <meta property="og:title" content="香港租約、劏房加租上限與印花稅試算（HK）">
+  <meta property="og:description" content="離線試算香港第7章第IVA部劏房次期法定最高續租月租（10%上限／負指數減租）、2個月按金上限及第117章印花稅（每HK$100進位）。">
+  <title>香港租約、劏房加租上限與印花稅試算（HK）</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -25,255 +29,209 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">跳至試算表</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">HK Tenancy Fixed/Break Check</strong>
-          <span class="region-badge" data-text="regionBadge">HK Only</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M5.5 11.5L12 6l6.5 5.5M7.5 10.5V17h9v-6.5M5.5 19h5.5m2 0h5.5" fill="none"></path>
+          </svg>
+          <strong data-text="appName">香港租約與劏房加租上限</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">第7章第IVA部 10% 上限／負指數減租 · 2個月按金上限 · 第117章印花稅</span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
-        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+        <label class="sr-only" for="langSelect" data-text="langLabel">語言</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="zh-TW" selected>繁體中文</option>
+          <option value="en">EN</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="hk-tenancy-guard-offline.html" data-text="offlineSave" data-title="offlineTitle">離線單檔</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">說明</button>
       </div>
     </header>
 
-    <section class="card hero-card" aria-live="polite">
-      <div class="hero-head">
-        <span class="label" data-text="heroLabel">Earliest legal move-out date</span>
-        <span id="statusPill" class="status-pill" data-status="fixed">In fixed term (死約)</span>
-      </div>
-      <div class="hero-metric">
-        <output id="safeMoveOutDate" dir="ltr">2027-01-31</output>
-        <span id="earliestNoticeLine" class="sub-metric num"></span>
-      </div>
-      <div class="svg-wrap">
-        <svg id="timelineSvg" viewBox="0 0 640 72" role="img" aria-label="Tenancy fixed and breakable timeline"></svg>
-      </div>
-      <div class="hero-foot">
-        <span id="todayStatusLine" class="muted num"></span>
-      </div>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">香港 Cap. 7 Part IVA（2022–2026：min(差估署租金指數%, 10%) · 負指數須減租 · 2個月按金）· Cap. 117 印花稅</span>
+    </div>
+
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
+
+    <section class="mobile-summary-strip" aria-label="香港租約法定試算摘要">
+      <div class="ms-item"><span data-text="msMaxRent">次期上限 (HK$)</span><strong id="msMaxRentVal">6,390.00</strong></div>
+      <div class="ms-item"><span data-text="msMaxPct">法定加幅</span><strong id="msMaxPctVal">+6.50%</strong></div>
+      <div class="ms-item"><span data-text="msStamp">印花稅 (HK$)</span><strong id="msStampVal">365.00</strong></div>
     </section>
 
-    <section class="card controls-card">
-      <div class="field-row">
-        <div class="field">
-          <label for="startDate" class="label" data-text="startDateLabel">Commencement date</label>
-          <input id="startDate" type="date" value="2026-01-01">
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">租約、劏房續租與按金參數（HK）</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">重設</button>
         </div>
-        <div class="field">
-          <span class="label" data-text="noticePeriodLabel">Notice period</span>
-          <div class="pill-row" role="group">
-            <button type="button" class="pill-sm" data-notice="1m" data-text="notice1m">1 month</button>
-            <button type="button" class="pill-sm" data-notice="2m" data-text="notice2m">2 months</button>
-            <button type="button" class="pill-sm" data-notice="14d" data-text="notice14d">14 days</button>
+
+        <div class="preset-row" role="group" aria-label="常見情境預設">
+          <button type="button" class="chip" data-preset="sduStd6k" data-text="presetSduStd">劏房 $6,000 (+6.5%)</button>
+          <button type="button" class="chip" data-preset="sduCap12pct" data-text="presetSduCap">觸及10%封頂 (+12%)</button>
+          <button type="button" class="chip" data-preset="sduNeg3pct" data-text="presetSduNeg">負指數減租 (-3%)</button>
+          <button type="button" class="chip" data-preset="flat18k1plus1" data-text="presetFlat18k">住宅 1+1 ($18,000)</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field">
+            <label for="currentRentHkd" data-text="lblCurrentRent">現時月租 (HK$)</label>
+            <input id="currentRentHkd" name="currentRentHkd" type="text" inputmode="decimal" autocomplete="off" value="6000.00">
+            <small class="hint" data-text="hintCurrentRent">首期受規管月租或現行月租（1.00–500000.00，不加千分位逗號）。</small>
           </div>
-        </div>
-      </div>
-
-      <div class="field">
-        <span class="label" data-text="termPresetLabel">Fixed + Break term</span>
-        <div class="term-grid" role="group">
-          <button type="button" class="seg-btn" data-term="12+12" data-text="preset1212">1+1 (12+12m)</button>
-          <button type="button" class="seg-btn" data-term="18+6" data-text="preset1806">18+6m</button>
-          <button type="button" class="seg-btn" data-term="6+6" data-text="preset0606">6+6m</button>
-          <button type="button" class="seg-btn" data-term="24+0" data-text="preset2400">24m Fixed</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <span class="label" data-text="breakRuleLabel">Break clause timing</span>
-        <div class="mode-row" role="group">
-          <button type="button" class="mode-btn" data-break-rule="after-fixed" data-text="ruleAfterFixed">After fixed ends (13m+)</button>
-          <button type="button" class="mode-btn" data-break-rule="before-fixed" data-text="ruleBeforeFixed">Advance before fixed ends (12m)</button>
-        </div>
-      </div>
-
-      <div class="dates-grid">
-        <div class="bd-cell">
-          <span data-text="keyDatesFixedEnd">Fixed term ends</span>
-          <strong id="dateFixedEnd" class="num" dir="ltr">2026-12-31</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="keyDatesBreakStart">Breakable starts</span>
-          <strong id="dateBreakStart" class="num" dir="ltr">2027-01-01</strong>
-        </div>
-        <div class="bd-cell">
-          <span data-text="keyDatesLeaseEnd">Full lease expiry</span>
-          <strong id="dateLeaseEnd" class="num" dir="ltr">2027-12-31</strong>
-        </div>
-      </div>
-    </section>
-
-    <section class="card deposit-card">
-      <div class="section-head">
-        <h2 class="section-title" data-text="depositSectionTitle">2+1 Deposit &amp; Cap. 117 Stamp Duty</h2>
-        <button id="sduBtn" type="button" class="toggle-chip" aria-pressed="false" data-text="sduToggle">Subdivided unit (劏房 Part IVA)</button>
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label for="monthlyRent" class="label" data-text="rentLabel">Monthly rent (HK$)</label>
-          <div class="stepper">
-            <button id="rentDown" type="button" aria-label="-500">−500</button>
-            <input id="monthlyRent" type="number" inputmode="numeric" min="1000" max="500000" step="500" value="18000">
-            <button id="rentUp" type="button" aria-label="+500">+500</button>
+          <div class="field">
+            <label for="rvdIndexChangePct" data-text="lblRvdPct">差估署租金指數變動 (%)</label>
+            <input id="rvdIndexChangePct" name="rvdIndexChangePct" type="text" inputmode="decimal" autocomplete="off" value="6.50">
+            <small class="hint" data-text="hintRvdPct">RVD 全港私人住宅各類單位租金指數百分率變動（-100.00 至 100.00；高於 10% 封頂於 10%，負數須減租）。</small>
+          </div>
+          <div class="field field-wide">
+            <label for="tenancyType" data-text="lblTenancyType">租約類別</label>
+            <select id="tenancyType" name="tenancyType">
+              <option value="sdu_part_iva" data-text="optSdu" selected>受規管分間單位／劏房（第7章第IVA部：2+2年、10%封頂、按金上限2個月）</option>
+              <option value="general_residential" data-text="optGeneral">一般住宅租約（1+1 生約/死約、第117章印花稅與按金參考）</option>
+            </select>
+            <small class="hint" data-text="hintTenancyType">劏房次期續租受第7章第IVA部法定加幅與按金規管，業主須於起租60日內呈交表格 AR2。</small>
+          </div>
+          <div class="field field-wide">
+            <label for="leaseTermMonths" data-text="lblLeaseTerm">租約年期（第117章印花稅級距）</label>
+            <select id="leaseTermMonths" name="leaseTermMonths">
+              <option value="12" data-text="optTerm12">12 個月（≤1年：總租金 0.25%）</option>
+              <option value="24" data-text="optTerm24" selected>24 個月（1+1 / 劏房2年：年租 0.50%）</option>
+              <option value="36" data-text="optTerm36">36 個月（>1–3年：年租 0.50%）</option>
+              <option value="48" data-text="optTerm48">48 個月（>3年：年租 1.00%）</option>
+            </select>
+            <small class="hint" data-text="hintLeaseTerm">依《印花稅條例》附表1第1(2)類：租金基數先向上進位至每 HK$100，稅額不足 HK$1 進位至 HK$1，另加複本 HK$5。</small>
+          </div>
+          <div class="field">
+            <label for="depositMonths" data-text="lblDepositMonths">按金月數</label>
+            <select id="depositMonths" name="depositMonths">
+              <option value="1" data-text="optDep1">1 個月按金</option>
+              <option value="2" data-text="optDep2" selected>2 個月按金（標準／劏房法定上限）</option>
+              <option value="3" data-text="optDep3">3 個月按金（劏房超限警示）</option>
+            </select>
+            <small class="hint" data-text="hintDepositMonths">第7章第IVA部規定劏房按金不得超過 2 個月租金。</small>
+          </div>
+          <div class="field">
+            <label for="advanceMonths" data-text="lblAdvanceMonths">上期租金月數</label>
+            <select id="advanceMonths" name="advanceMonths">
+              <option value="1" data-text="optAdv1" selected>1 個月上期（標準 2+1）</option>
+              <option value="0" data-text="optAdv0">0 個月上期（免預繳）</option>
+            </select>
+            <small class="hint" data-text="hintAdvanceMonths">香港租約慣例簽約入伙時繳交「兩按一上」（2個月按金＋1個月上期）。</small>
           </div>
         </div>
 
-        <div class="field">
-          <span class="label" data-text="depositPresetLabel">Deposit + Advance</span>
-          <div class="pill-row" role="group">
-            <button type="button" class="pill-sm" data-dep="2+1" data-text="depPreset21">2+1 Std</button>
-            <button type="button" class="pill-sm" data-dep="1+1" data-text="depPreset11">1+1</button>
-            <button type="button" class="pill-sm" data-dep="3+1" data-text="depPreset31">3+1</button>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">在本機瀏覽器記住設定</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">清除已存資料</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">確認清除？</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">取消</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="breakdown-grid">
-        <div class="bd-cell">
-          <span data-text="bdDeposit">Security deposit</span>
-          <strong id="bdDeposit" class="num" dir="ltr">HK$36,000</strong>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">法定續租上限、按金與印花稅結果</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">複製</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">匯出 CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">分享</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">A4 列印</button>
+          </div>
         </div>
-        <div class="bd-cell">
-          <span data-text="bdAdvance">Advance rent</span>
-          <strong id="bdAdvance" class="num" dir="ltr">HK$18,000</strong>
+
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiMaxNewRent">次期法定最高月租</span>
+            <strong id="kpiMaxNewRentVal" class="kpi-value">HK$ 6,390.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiMaxPct">法定容許調整幅度</span>
+            <strong id="kpiMaxPctVal" class="kpi-value">+6.50%</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiStampDuty">租約印花稅（總額／各半）</span>
+            <strong id="kpiStampDutyVal" class="kpi-value">HK$ 365.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiUpfront">入伙按金＋上期現金</span>
+            <strong id="kpiUpfrontVal" class="kpi-value">HK$ 18,000.00</strong>
+          </div>
         </div>
-        <div class="bd-cell">
-          <span data-text="bdUpfront">Upfront cash</span>
-          <strong id="bdUpfront" class="num accent-text" dir="ltr">HK$54,000</strong>
+
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">第7章第IVA部續租與第117章印花稅明細</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowCurrentRent">首期／現行月租</dt><dd id="rowCurrentRentVal">—</dd></div>
+            <div><dt data-text="rowMaxPct">法定容許變動率 min(RVD%, 10%)</dt><dd id="rowMaxPctVal">—</dd></div>
+            <div><dt data-text="rowMaxNewRent">次期法定最高月租 (HALF_UP)</dt><dd id="rowMaxNewRentVal">—</dd></div>
+            <div><dt data-text="rowRentDelta">每月租金增減額</dt><dd id="rowRentDeltaVal">—</dd></div>
+            <div><dt data-text="rowSduCap">劏房法定按金上限（2個月現行／次期）</dt><dd id="rowSduCapVal">—</dd></div>
+            <div><dt data-text="rowDeposit">實收按金</dt><dd id="rowDepositVal">—</dd></div>
+            <div><dt data-text="rowAdvance">上期租金</dt><dd id="rowAdvanceVal">—</dd></div>
+            <div><dt data-text="rowUpfront">入伙現金小計（按金＋上期）</dt><dd id="rowUpfrontVal">—</dd></div>
+            <div><dt data-text="rowStampBaseRaw">第117章原始計稅租金基數</dt><dd id="rowStampBaseRawVal">—</dd></div>
+            <div><dt data-text="rowStampBaseRounded">進位至每 HK$100 計稅基數 (CEIL)</dt><dd id="rowStampBaseRoundedVal">—</dd></div>
+            <div><dt data-text="rowStampDutyBreakdown">基本印花稅＋複本 HK$5（總額／各半）</dt><dd id="rowStampDutyBreakdownVal">—</dd></div>
+            <div><dt data-text="rowTotalMoveIn">入伙總現金（含 50% 印花稅）</dt><dd id="rowTotalMoveInVal">—</dd></div>
+            <div><dt data-text="rowRenewalStamp">次期2年續約估計印花稅（含複本 HK$5）</dt><dd id="rowRenewalStampVal">—</dd></div>
+          </dl>
         </div>
-        <div class="bd-cell">
-          <span data-text="bdStampDuty">Stamp duty (total / 50%)</span>
-          <strong id="bdStampDuty" class="num" dir="ltr">HK$1,085 / 542.5</strong>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">剪貼簿受限 — 請選取並複製下方文字：</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">關閉</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
         </div>
-      </div>
+      </section>
+    </div>
 
-      <p id="depositWarn" class="warn-banner" hidden></p>
-    </section>
-
-    <section class="card checklist-card">
-      <div class="section-head">
-        <h2 class="section-title" data-text="checklistTitle">Rates, Gov't Rent &amp; Fee Checklist</h2>
-        <span id="checklistProgress" class="muted num">0/6</span>
-      </div>
-
-      <div class="mode-row" role="group">
-        <button type="button" class="mode-btn" data-lease-mode="inclusive" data-text="leaseModeInclusive">All-inclusive (全包)</button>
-        <button type="button" class="mode-btn" data-lease-mode="exclusive" data-text="leaseModeExclusive">Exclusive (不包差餉/管理費)</button>
-      </div>
-
-      <ul class="fee-list">
-        <li class="fee-row" data-fee-row="mgmt">
-          <button type="button" class="check-btn" data-fee-check="mgmt" aria-pressed="false">
-            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
-            <span data-text="feeMgmt">Management fee (管理費)</span>
-          </button>
-          <button type="button" class="payer-pill" data-fee-payer="mgmt">Landlord</button>
-        </li>
-        <li class="fee-row" data-fee-row="rates">
-          <button type="button" class="check-btn" data-fee-check="rates" aria-pressed="false">
-            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
-            <span data-text="feeRates">Gov't rates (差餉 5–12%)</span>
-          </button>
-          <button type="button" class="payer-pill" data-fee-payer="rates">Landlord</button>
-        </li>
-        <li class="fee-row" data-fee-row="govRent">
-          <button type="button" class="check-btn" data-fee-check="govRent" aria-pressed="false">
-            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
-            <span data-text="feeGovRent">Gov't rent (地租 3%)</span>
-          </button>
-          <button type="button" class="payer-pill" data-fee-payer="govRent">Landlord</button>
-        </li>
-        <li class="fee-row" data-fee-row="utilities">
-          <button type="button" class="check-btn" data-fee-check="utilities" aria-pressed="false">
-            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
-            <span data-text="feeUtilities">Water / Elec / Gas / Wi-Fi</span>
-          </button>
-          <button type="button" class="payer-pill" data-fee-payer="utilities">Tenant</button>
-        </li>
-        <li class="fee-row" data-fee-row="stampCr109">
-          <button type="button" class="check-btn" data-fee-check="stampCr109" aria-pressed="false">
-            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
-            <span data-text="feeStampCr109">Stamp duty &amp; Form CR109</span>
-          </button>
-          <button type="button" class="payer-pill" data-fee-payer="stampCr109">50/50 / Split</button>
-        </li>
-        <li class="fee-row" data-fee-row="repairs">
-          <button type="button" class="check-btn" data-fee-check="repairs" aria-pressed="false">
-            <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6"/></svg>
-            <span data-text="feeRepairs">Structural vs daily repairs</span>
-          </button>
-          <button type="button" class="payer-pill" data-fee-payer="repairs">50/50 / Split</button>
-        </li>
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">法規依據（2022–2026）與適用範圍</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.rvd.gov.hk/en/our_services/part_iva.html" target="_blank" rel="noopener noreferrer">差餉物業估價署 (RVD) — 分間單位租務管制（第7章第IVA部）與次期租金計算機</a></li>
+        <li><a href="https://www.elegislation.gov.hk/hk/cap7" target="_blank" rel="noopener noreferrer">香港電子法例 — 《業主與租客（綜合）條例》（第7章）第IVA部</a></li>
+        <li><a href="https://www.gov.hk/en/residents/taxes/stamp/stamp_duty_rates.htm" target="_blank" rel="noopener noreferrer">香港稅務局 (IRD) — 《印花稅條例》（第117章）附表1第1(2)類租約印花稅率與進位規則</a></li>
       </ul>
-
-      <div class="action-row">
-        <button id="copySummary" type="button" class="btn-secondary">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span data-text="copySummary">Copy summary</span>
-        </button>
-        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
-      </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
     </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; HK Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <button id="share" type="button" data-text="share">Share</button>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Region (HK) &amp; 2025–2026 Constants</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">說明</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">關閉</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>hk-tenancy-guard-2026</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="hk-tenancy-guard.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">線上自動更新</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">檢查更新</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=hk-tenancy-guard&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

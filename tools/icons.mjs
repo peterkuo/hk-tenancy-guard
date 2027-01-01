@@ -31,12 +31,10 @@ for (const n of [180, 192, 512]) {
     for (let x = 0; x < n; x++) {
       const u = x + 0.5;
       const v = y + 0.5;
-      // Clean pitched roof silhouette + open base
       const r1 = distToSegment(u, v, n * 0.20, n * 0.44, n * 0.50, n * 0.20);
       const r2 = distToSegment(u, v, n * 0.50, n * 0.20, n * 0.80, n * 0.44);
       const w1 = distToSegment(u, v, n * 0.28, n * 0.40, n * 0.28, n * 0.66);
       const w2 = distToSegment(u, v, n * 0.72, n * 0.40, n * 0.72, n * 0.66);
-      // 1+1 timeline bar underneath: fixed segment (solid) + breakable segment (lighter/split dot)
       const barLeft = distToSegment(u, v, n * 0.20, n * 0.78, n * 0.48, n * 0.78);
       const barRight = distToSegment(u, v, n * 0.52, n * 0.78, n * 0.80, n * 0.78);
       const splitDot = Math.hypot(u - n * 0.50, v - n * 0.78);
